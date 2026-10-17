@@ -203,6 +203,8 @@ static irqreturn_t pgood_handler(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
+static int tps65185_vposneg_disable(struct regulator_dev *rdev);
+
 static int tps65185_vposneg_enable(struct regulator_dev *rdev)
 {
 	struct tps65185_data *data = rdev_get_drvdata(rdev);
@@ -240,10 +242,17 @@ static int tps65185_vposneg_enable(struct regulator_dev *rdev)
 	}
 	dev_dbg(data->dev, "turned on");
 	ret = tps65185_pgood(data);
-	if (ret < 0)
-		return ret;
-	if (!ret)
+	if (ret != 1) {
+		/*
+		 * A failed enable is not counted, so no consumer will call
+		 * disable for it: put the chip back to STANDBY here rather
+		 * than leave whichever rails did come up running.
+		 */
+		tps65185_vposneg_disable(rdev);
+		if (ret < 0)
+			return ret;
 		return -ETIMEDOUT;
+	}
 
 	return 0;
 }

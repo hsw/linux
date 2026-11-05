@@ -29,7 +29,13 @@ watchdog core:
 	by the kconfig option CONFIG_WATCHDOG_OPEN_TIMEOUT.
 
     stop_on_reboot:
-	Stops watchdogs on reboot (0 = keep watching, 1 = stop).
+	What happens to a watchdog when the system reboots, halts or powers
+	off. 1 stops every watchdog whose driver can stop it. 0 keeps every
+	watchdog watching: the hardware is not stopped, and the kernel stops
+	pinging a running watchdog that userspace has not opened, so a
+	shutdown that hangs before the restart is reset by the hardware within
+	its timeout. A watchdog that userspace keeps open is left to it. -1
+	(the default) leaves the choice to each driver.
 
 -------------------------------------------------
 

@@ -83,7 +83,8 @@ struct watchdog_ops {
  * @max_hw_heartbeat_ms:
  *		Hardware limit for maximum timeout, in milli-seconds.
  *		Replaces max_timeout if specified.
- * @reboot_nb:	The notifier block to stop watchdog on reboot.
+ * @reboot_nb:	The notifier block to stop the watchdog, or the kernel's pings,
+ *		on reboot.
  * @restart_nb:	The notifier block to register a restart function.
  * @pm_nb:	The notifier block to stop watchdog on suspend and restart it
  *		on resume.

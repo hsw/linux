@@ -605,8 +605,6 @@ static u32 ebc_us_since(ktime_t start)
  * @src_pitch: source stride in bytes
  * @format: source format, one of ebc_plane_formats[]
  * @clip: damaged region, in pixels
- * @dither: the conversion the sender asks for; EBC_DITHER_NONE for a plane
- *	update, which has no way to ask
  *
  * The panel is 4bpp with two pixels per byte, low nibble first. The clip is
  * widened to an even pixel boundary so byte writes stay whole, and clamped
@@ -615,12 +613,6 @@ static u32 ebc_us_since(ktime_t start)
  * luma, the nearest of the 16 levels; C8 through rk3026_ebc_blit_c8_rows(),
  * a byte lookup in @c8_levels, the levels of the palette. A format with no
  * conversion here is a driver bug: it warns once and writes nothing.
- *
- * With @dither other than EBC_DITHER_NONE, XRGB8888 and R8 go through
- * rk3026_ebc_blit_dither() instead. The other formats take no dither and
- * convert plainly: an mxcfb send, the only sender that asks, blits the
- * fbdev's XRGB8888, or its C8 as R8, and only the plane, which never asks,
- * blits the others.
  *
  * Writes @next_shadow. Called under @image_lock, in the same section that
  * queues the update, so no snapshot sees the pixels without their update.
@@ -631,7 +623,7 @@ static u32 ebc_us_since(ktime_t start)
  */
 u32 rk3026_ebc_blit(struct rk3026_ebc *ebc, const void *src,
 		    unsigned int src_pitch, u32 format,
-		    const struct drm_rect *clip, enum rk3026_ebc_dither dither)
+		    const struct drm_rect *clip)
 {
 	struct drm_rect r = *clip;
 	ktime_t start;
@@ -644,13 +636,6 @@ u32 rk3026_ebc_blit(struct rk3026_ebc *ebc, const void *src,
 	switch (format) {
 	case DRM_FORMAT_XRGB8888:
 	case DRM_FORMAT_R8:
-		if (dither != EBC_DITHER_NONE) {
-			rk3026_ebc_blit_dither(ebc->next_shadow, src,
-					       src_pitch, format, r.x1, r.x2,
-					       r.y1, r.y2, ebc->width, dither);
-			break;
-		}
-		fallthrough;
 	case DRM_FORMAT_ARGB8888:
 	case DRM_FORMAT_XBGR8888:
 	case DRM_FORMAT_ABGR8888:
@@ -2591,7 +2576,7 @@ VISIBLE_IF_KUNIT bool rk3026_ebc_plane_update(struct rk3026_ebc *ebc,
 			upd.clip = DRM_RECT_INIT(0, 0, ebc->width, ebc->height);
 		ebc->plane_resync = false;
 		upd.blit_us = rk3026_ebc_blit(ebc, src, src_pitch, format,
-					      &upd.clip, EBC_DITHER_NONE);
+					      &upd.clip);
 		WRITE_ONCE(ebc->idle_last_plane, jiffies);
 		WRITE_ONCE(ebc->idle_armed, true);
 		ebc->commit_seq = rk3026_ebc_add_update(ebc, &upd);
